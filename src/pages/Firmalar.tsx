@@ -143,17 +143,68 @@ export default function Firmalar() {
     );
   }, [showAlert, t]);
 
-  const handleDeleteFirma = useCallback((firma) => {
+  const handleDeleteFirma = useCallback(async (firma) => {
+    let bagliStudioSayisi = 0;
+    let bagliStudioAdlari = '';
+
+    try {
+      const checkRes = await axios.get(`/api/Firma/${firma.id}/can-delete`);
+      if (checkRes.data?.canDelete === false) {
+        showAlert(
+          'error',
+          t('islem_basarisiz', 'İşlem Başarısız'),
+          checkRes.data?.message || t('firma_silinemez', 'Firma silinemez.')
+        );
+        return;
+      }
+
+      const bagliListe = Array.isArray(checkRes.data?.bagliStudioHesaplari)
+        ? checkRes.data.bagliStudioHesaplari
+        : [];
+      bagliStudioSayisi = checkRes.data?.bagliStudioHesapSayisi ?? bagliListe.length;
+      bagliStudioAdlari = bagliListe
+        .map((s) => s.hesapAdi || s.kod)
+        .filter(Boolean)
+        .join(', ');
+    } catch {
+      // Ön kontrol başarısız olursa standart silme onayına devam et
+    }
+
+    const baseConfirmMsg = t('firmayi_kalici_sil_onay_mesaj', { firmaAdi: firma.firmaAdi });
+    const studioWarningMsg = bagliStudioSayisi > 0
+      ? `\n\n${t('firma_sil_bagli_studio_uyari', {
+          sayi: bagliStudioSayisi,
+          hesaplar: bagliStudioAdlari,
+          defaultValue: 'Bilgi: Bu firmaya Studio tarafında bağlı {{sayi}} adet web sayfası ({{hesaplar}}) bulunmaktadır. Firma silindiğinde Studio web sayfası silinmeyecek, bağımsız duruma geçecektir.'
+        })}`
+      : '';
+
     showAlert(
       'confirm',
       t('firmayi_kalici_sil_baslik', 'Firmayı Kalıcı Olarak Sil'),
-      t('firmayi_kalici_sil_onay_mesaj', { firmaAdi: firma.firmaAdi }),
+      `${baseConfirmMsg}${studioWarningMsg}`,
       async () => {
         const toastId = toast.loading(t('firma_siliniyor', 'Firma ve veritabanı kayıtları kalıcı olarak siliniyor...'));
         try {
-          await axios.delete(`/api/Firma/${firma.id}`);
+          const res = await axios.delete(`/api/Firma/${firma.id}`);
           refreshList();
-          toast.success(t('firma_kalici_silindi', 'Firma ve tüm verileri veritabanından kalıcı olarak silindi.'), { id: toastId });
+          const bagimsizSayi = res.data?.bagimsizKalanStudioSayisi || 0;
+          const bagimsizHesaplar = Array.isArray(res.data?.bagimsizKalanStudioHesaplari)
+            ? res.data.bagimsizKalanStudioHesaplari.join(', ')
+            : '';
+
+          if (bagimsizSayi > 0) {
+            toast.success(
+              t('firma_kalici_silindi_studio_bagimsiz', {
+                sayi: bagimsizSayi,
+                hesaplar: bagimsizHesaplar,
+                defaultValue: 'Firma kalıcı olarak silindi. Studio tarafındaki {{sayi}} adet web sayfası ({{hesaplar}}) bağımsız duruma geçirildi.'
+              }),
+              { id: toastId, duration: 6000 }
+            );
+          } else {
+            toast.success(t('firma_kalici_silindi', 'Firma ve tüm verileri veritabanından kalıcı olarak silindi.'), { id: toastId });
+          }
         } catch (err) {
           toast.dismiss(toastId);
           showAlert('error', t('islem_basarisiz', 'İşlem Başarısız'), err.response?.data?.mesaj || t('islem_basarisiz', 'İşlem başarısız.'));
