@@ -2144,7 +2144,13 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     }));
   }, [tumSektorler]);
 
-  const seciliSektorSayisi = formData.faaliyetAlanlari?.length || 0;
+  const seciliSektorSayisi = useMemo(() => {
+    const selectedIds = formData.faaliyetAlanlari || [];
+    if (selectedIds.length === 0) return 0;
+    return tumSektorler.filter(
+      (s) => s.ustFaaliyetAlaniId != null && selectedIds.includes(s.id)
+    ).length;
+  }, [formData.faaliyetAlanlari, tumSektorler]);
 
   const seciliSektorAdlari = useMemo(() => {
     const ids = formData.faaliyetAlanlari || [];
