@@ -2317,22 +2317,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   /** 1. BÖLÜM: Genel ve Vergi Bilgileri */
   const renderGenelBilgiler = () => (
     <div className="firma-tab-content flex-col gap-20">
-      {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-      {!isEditMode && (
-        <div className="wizard-step-banner">
-          <div className="wizard-step-banner-icon">
-            <Building size={22} />
-          </div>
-          <div className="wizard-step-banner-body">
-            <div className="wizard-step-banner-badge">{t('adim_1_etiket', '1. Adım / Temel Bilgiler')}</div>
-            <div className="wizard-step-banner-title">{t('firma_ve_vergi_bilgileri', 'Firma ve Vergi Tanımları')}</div>
-            <div className="wizard-step-banner-desc">
-              {t('firma_ve_vergi_aciklama', 'İşletmenizin yasal ticari ünvanını, bağlı olduğu vergi dairesini ve vergi kimlik (VKN/TCKN) numarasını tanımlayınız.')}
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="form-grid">
         <div className="form-field full-width">
           <label className="form-label">
@@ -2401,22 +2385,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   /** 2. BÖLÜM: Faaliyet Alanları ve Sektör Seçimi */
   const renderFaaliyetAlani = () => (
     <div className="firma-tab-content flex-col gap-16">
-      {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-      {!isEditMode && (
-        <div className="wizard-step-banner">
-          <div className="wizard-step-banner-icon">
-            <Layers size={22} />
-          </div>
-          <div className="wizard-step-banner-body">
-            <div className="wizard-step-banner-badge">{t('adim_2_etiket', '2. Adım / Sektörel Yapılandırma')}</div>
-            <div className="wizard-step-banner-title">{t('sektor_ve_faaliyet_secimi', 'Faaliyet Alanı ve İş Kolları')}</div>
-            <div className="wizard-step-banner-desc">
-              {t('sektor_ve_faaliyet_aciklama', 'İşletmenizin faaliyet gösterdiği ana sektörü ve alt kollarını seçiniz. Sistem arayüzü ve akıllı şablonlar bu seçime göre otomatik uyarlanacaktır.')}
-            </div>
-          </div>
-        </div>
-      )}
-
       {errors.faaliyetAlanlari && (
         <FieldError error={errors.faaliyetAlanlari} />
       )}
@@ -2551,22 +2519,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   /** 3. BÖLÜM: Sektörel Ayarlar ve İş Akışı */
   const renderSektorelAyarlar = () => (
     <div className="firma-tab-content flex-col gap-20">
-      {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-      {!isEditMode && (
-        <div className="wizard-step-banner">
-          <div className="wizard-step-banner-icon">
-            <Settings2 size={22} />
-          </div>
-          <div className="wizard-step-banner-body">
-            <div className="wizard-step-banner-badge">{t('sektorel_ayarlar', 'Sektörel Ayarlar')}</div>
-            <div className="wizard-step-banner-title">{t('firma_sektorel_ayarlar_baslik', 'Firma Sektörel İş Akışı ve Davranış Ayarları')}</div>
-            <div className="wizard-step-banner-desc">
-              {t('firma_sektorel_ayarlar_aciklama', 'Seçili faaliyet alanına göre yapılandırılan veya firmaya özel özelleştirilen modül sıralamaları ve davranış kuralları.')}
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex-col gap-16 flex-1">
         {/* AYAR KARTI 1: PARA BİRİMLERİ YAPILANDIRMASI */}
         <div className="faaliyet-setting-section">
@@ -2786,22 +2738,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
 
     return (
       <div className="firma-tab-content flex-col gap-20">
-        {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-        {!isEditMode && (
-          <div className="wizard-step-banner">
-            <div className="wizard-step-banner-icon">
-              <Warehouse size={22} />
-            </div>
-            <div className="wizard-step-banner-body">
-              <div className="wizard-step-banner-badge">{t('adim_4_etiket_depolar', '4. Adım / Lokasyon ve Birimler')}</div>
-              <div className="wizard-step-banner-title">{t('depolar_ve_subeler_baslik', 'Depo ve Şube Tanımları')}</div>
-              <div className="wizard-step-banner-desc">
-                {t('depo_ve_sube_aciklama', 'İşletmenizin faaliyet göstereceği depo, şube ve mağaza lokasyonlarını belirleyiniz. Seed Yönetimi şablonuna göre oluşturulan kayıtların adres bilgilerini eksiksiz tamamlamanız gerekmektedir.')}
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Adres Eksik Genel Uyarı Banner'ı */}
         {hasIncompleteAddress && (
           <div className="depo-warning-banner">
@@ -2963,22 +2899,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     // Yeni Firma Oluşturma Sihirbaz Modu (!editingFirma):
     return (
       <div className="firma-tab-content flex-col gap-20">
-        {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-        {!isEditMode && (
-          <div className="wizard-step-banner">
-            <div className="wizard-step-banner-icon">
-              <KeyRound size={22} />
-            </div>
-            <div className="wizard-step-banner-body">
-              <div className="wizard-step-banner-badge">{t('adim_6_etiket_yonetici', '6. Adım / Erişim & Kimlik')}</div>
-              <div className="wizard-step-banner-title">{t('yonetici_hesabi_ve_giris', 'Yönetici Hesabı ve Sisteme Giriş')}</div>
-              <div className="wizard-step-banner-desc">
-                {t('yonetici_hesabi_aciklama', 'Firma yöneticisinin sisteme ilk girişi gerçekleştireceği e-posta adresini belirleyiniz. Mevcut kullanıcılar doğrudan yetkilendirilir.')}
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="form-grid">
           <div className="form-field">
             <label className="form-label">{t('yetkili_ad_soyad', 'Yetkili Ad Soyad')}</label>
@@ -3300,22 +3220,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   /** 6. BÖLÜM: Firma Hareketleri ve İşlem Geçmişi (Yalnızca Düzenleme Modunda) */
   const renderFirmaHareketleri = () => (
     <div className="firma-tab-content timeline-container flex-col gap-16">
-      {/* Bilgilendirici Adım / Sekme Banner'ı (Yalnızca Sihirbaz Modunda) */}
-      {!isEditMode && (
-        <div className="wizard-step-banner">
-          <div className="wizard-step-banner-icon">
-            <Activity size={22} />
-          </div>
-          <div className="wizard-step-banner-body">
-            <div className="wizard-step-banner-badge">{t('islem_gecmisi_etiket', 'İşlem Günlüğü')}</div>
-            <div className="wizard-step-banner-title">{t('firma_hareket_gecmisi', 'Firma Hareket ve Lisans Geçmişi')}</div>
-            <div className="wizard-step-banner-desc">
-              {t('firma_hareket_gecmisi_aciklama', 'Firma üzerinde gerçekleştirilen tüm lisanslama, süre uzatma ve yönetimsel işlemlerin kayıtlarını inceleyiniz.')}
-            </div>
-          </div>
-        </div>
-      )}
-
       {hareketler.length === 0 ? (
         <p className="timeline-empty-message">
           {t('henuz_hareket_bulunmuyor', 'Henüz kayıtlı bir hareket bulunmuyor.')}
