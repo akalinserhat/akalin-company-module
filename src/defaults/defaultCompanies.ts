@@ -57,6 +57,9 @@ export const DEFAULT_SEED_DATA = {
     { id: 1, kod: 'DEP-01', ad: 'Merkez Depo', tur: 1, seriTakibiYapilirMi: true, aktifMi: true, adres: '', acikAdres: '', adresIlId: null, ilId: null, adresIlceId: null, ilceId: null },
     { id: 2, kod: 'SUB-01', ad: 'Merkez Şube', tur: 3, telefon: '0212 111 22 33', aktifMi: true, adres: '', acikAdres: '', adresIlId: null, ilId: null, adresIlceId: null, ilceId: null },
   ],
+  kasalar: [
+    { id: 1, kod: 'KS-01', ad: 'Merkez Kasa', paraBirimiId: 1, paraBirimiKod: 'TRY', paraBirimiSembol: '₺', subeId: 2, subeAd: 'Merkez Şube', devirTutari: 0, aktifMi: true, aciklama: 'Varsayılan merkez nakit kasası' },
+  ],
 };
 
 export const SYSTEM_CORE_MODULE_CODES = [
