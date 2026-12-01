@@ -139,6 +139,22 @@ import {
 } from '../services/passwordPolicyService';
 import useFirmaFormAutoFocus from '../hooks/firmaFormAutoFocus';
 
+export const getInitialSeedKasalar = () => {
+  let list: any[] = DEFAULT_SEED_DATA.kasalar || [];
+  try {
+    const saved = localStorage.getItem('webakus_admin_genel_seed_data');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed.kasalar) && parsed.kasalar.length > 0) {
+        list = parsed.kasalar;
+      }
+    }
+  } catch (e) {
+    console.error('Seed kasalar parse hatası:', e);
+  }
+  return list;
+};
+
 export const getInitialSeedDepolar = () => {
   let list: any[] = DEFAULT_SEED_DATA.depolarVeSubeler || [];
   try {
@@ -1743,6 +1759,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       ...formData,
       modulIds: numericModulIds,
       depolarVeSubeler: formData.depolarVeSubeler,
+      kasalar: !editingFirma ? getInitialSeedKasalar() : undefined,
       cariTuruYapilandirmaJson: formData.cariTuruYapilandirma ? JSON.stringify(formData.cariTuruYapilandirma) : (formData.cariTuruYapilandirmaJson || null),
       sektorelAyarlarJson: formData.sektorelSeedData ? JSON.stringify(formData.sektorelSeedData) : (formData.sektorelAyarlarJson || null)
     };
