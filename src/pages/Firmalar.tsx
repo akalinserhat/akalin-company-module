@@ -456,11 +456,11 @@ export default function Firmalar() {
           } else if (kalanGun <= 5) {
             badgeBg = 'rgba(245, 158, 11, 0.1)';
             badgeColor = '#f59e0b';
-            badgeText = t('demo_kalan_gun', 'Demo ({gun} Gün Kaldı)', { gun: kalanGun });
+            badgeText = t('demo_kalan_gun', 'Demo ({{gun}} Gün Kaldı)', { gun: kalanGun });
           } else {
             badgeBg = 'rgba(99, 102, 241, 0.1)';
             badgeColor = 'var(--accent-primary)';
-            badgeText = t('demo_kalan_gun', 'Demo ({gun} Gün Kaldı)', { gun: kalanGun });
+            badgeText = t('demo_kalan_gun', 'Demo ({{gun}} Gün Kaldı)', { gun: kalanGun });
           }
         }
 
@@ -637,7 +637,7 @@ export default function Firmalar() {
               gap: '4px'
             }}>
               <Calendar size={12} />
-              {firma.lisansKalanGun > 0 ? t('kalan_gun_sayisi', '{gun} gün kaldı', { gun: firma.lisansKalanGun }) : t('sure_bitti_kisa', 'SÜRE BİTTİ')}
+              {firma.lisansKalanGun > 0 ? t('kalan_gun_sayisi', '{{gun}} gün kaldı', { gun: firma.lisansKalanGun }) : t('sure_bitti_kisa', 'SÜRE BİTTİ')}
             </div>
           )}
         </div>
