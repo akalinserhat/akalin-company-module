@@ -2939,12 +2939,10 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
           <BaseButton
             type="button"
             variant="primary"
-            size="sm"
+            icon={<Plus size={16} />}
+            text={t('yeni_kasa_ekle', 'Yeni Kasa Ekle')}
             onClick={handleKasaEkle}
-          >
-            <Plus size={16} />
-            {t('yeni_kasa_ekle', 'Yeni Kasa Ekle')}
-          </BaseButton>
+          />
         </div>
 
         {list.length === 0 ? (
@@ -2989,12 +2987,10 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                       <BaseButton
                         type="button"
                         variant="danger"
-                        size="sm"
+                        icon={<Trash2 size={15} />}
                         onClick={() => handleKasaSil(kasa.id)}
                         title={t('sil', 'Sil')}
-                      >
-                        <Trash2 size={15} />
-                      </BaseButton>
+                      />
                     </div>
                   </div>
 
