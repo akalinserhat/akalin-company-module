@@ -4310,6 +4310,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       >
         <div className="firma-tab-content flex-col gap-20">
           <DepoFormCard
+            bare={true}
             item={activeEditingDepo}
             branchItem={branchItem}
             error={errors[`depo_adres_${activeEditingDepoId}`]}
