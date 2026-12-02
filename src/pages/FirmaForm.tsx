@@ -2374,7 +2374,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       return;
     }
 
-    if (key === 'ArrowDown' || key === 'ArrowRight') {
+    if (key === 'ArrowRight') {
       e.preventDefault();
       if (childIndex < children.length - 1) {
         focusSectorElement(`child-${children[childIndex + 1].id}`);
@@ -2384,7 +2384,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       return;
     }
 
-    if (key === 'ArrowUp') {
+    if (key === 'ArrowLeft') {
       e.preventDefault();
       if (childIndex > 0) {
         focusSectorElement(`child-${children[childIndex - 1].id}`);
@@ -2394,9 +2394,47 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       return;
     }
 
-    if (key === 'ArrowLeft') {
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
       e.preventDefault();
-      focusSectorElement(`parent-${parent.id}`);
+      const currentEl = e.currentTarget as HTMLElement;
+      const gridEl = currentEl.closest('.sector-sub-grid');
+      if (gridEl) {
+        const items = Array.from(gridEl.querySelectorAll<HTMLElement>('[data-sector-focus-id^="child-"]'));
+        const currentRect = currentEl.getBoundingClientRect();
+        const currentCenterX = currentRect.left + currentRect.width / 2;
+        const isDown = key === 'ArrowDown';
+
+        const candidates = items
+          .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => (isDown ? rect.top > currentRect.top + 4 : rect.top < currentRect.top - 4));
+
+        if (candidates.length > 0) {
+          const targetRowTop = isDown
+            ? Math.min(...candidates.map((c) => c.rect.top))
+            : Math.max(...candidates.map((c) => c.rect.top));
+
+          const rowItems = candidates.filter((c) => Math.abs(c.rect.top - targetRowTop) <= 6);
+          rowItems.sort((a, b) => {
+            const distA = Math.abs(a.rect.left + a.rect.width / 2 - currentCenterX);
+            const distB = Math.abs(b.rect.left + b.rect.width / 2 - currentCenterX);
+            return distA - distB;
+          });
+
+          const targetId = rowItems[0]?.el.getAttribute('data-sector-focus-id');
+          if (targetId) {
+            focusSectorElement(targetId);
+            return;
+          }
+        }
+      }
+
+      if (key === 'ArrowDown') {
+        if (parentIndex < filtrelenmisSektorler.length - 1) {
+          focusSectorElement(`parent-${filtrelenmisSektorler[parentIndex + 1].parent.id}`);
+        }
+      } else {
+        focusSectorElement(`parent-${parent.id}`);
+      }
       return;
     }
 
