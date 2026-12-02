@@ -2076,6 +2076,102 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     clearError(`depo_adres_${identifier}`);
   };
 
+  const handleDepoSubeEkle = (tur = 1) => {
+    const currentList = formData.depolarVeSubeler || [];
+    const numericIds = currentList
+      .map((i: any) => Number(i.id))
+      .filter((n: number) => !isNaN(n) && n > 0);
+    const nextId = numericIds.length > 0 ? Math.max(...numericIds) + 1 : 1;
+    const isBranch = tur === 3;
+    const sameTypeCount = currentList.filter((i: any) => (isBranch ? i.tur === 3 : i.tur !== 3)).length;
+    const nextNum = String(sameTypeCount + 1).padStart(2, '0');
+
+    const newItem = {
+      id: nextId,
+      kod: isBranch ? `SUB-${nextNum}` : `DEP-${nextNum}`,
+      kodu: isBranch ? `SUB-${nextNum}` : `DEP-${nextNum}`,
+      ad: isBranch
+        ? `${t('yeni_sube_varsayilan_ad', 'Şube')} ${nextNum}`
+        : `${t('yeni_depo_varsayilan_ad', 'Depo')} ${nextNum}`,
+      tur: isBranch ? 3 : 1,
+      seriTakibiYapilirMi: true,
+      aktifMi: true,
+      adres: '',
+      acikAdres: '',
+      adresIlId: null,
+      ilId: null,
+      adresIlceId: null,
+      ilceId: null,
+      adresBucakId: null,
+      adresKoyId: null,
+      adresMahalleId: null,
+      adresCaddeSokakId: null,
+      adresDisKapiId: null,
+      adresIcKapiId: null,
+      ilAdi: '',
+      ilceAdi: ''
+    };
+
+    setFormData((prev) => ({
+      ...prev,
+      depolarVeSubeler: [...(prev.depolarVeSubeler || []), newItem]
+    }));
+    clearError('depolarVeSubeler');
+  };
+
+  const handleDepoSubeMetaChange = (identifier, updatedItem) => {
+    setFormData((prev) => {
+      const currentList = prev.depolarVeSubeler || [];
+      const currentBranches = currentList.filter((i) => i.tur === 3);
+      const targetItem = currentList.find((item) =>
+        (item.id != null && String(item.id) === String(identifier)) ||
+        (item.kod && String(item.kod).toLowerCase() === String(identifier).toLowerCase()) ||
+        (identifier === 'MERKEZ-SUBE' && item.tur === 3) ||
+        (identifier === 'MERKEZ-DEPO' && item.tur !== 3)
+      );
+
+      if (targetItem?.tur === 3 && updatedItem.tur !== 3 && currentBranches.length <= 1) {
+        toast.error(t('en_az_bir_sube_kalmali', 'En az 1 mağaza veya şube tanımlı kalmalıdır.'));
+        return prev;
+      }
+
+      return {
+        ...prev,
+        depolarVeSubeler: currentList.map((item) => {
+          const isMatch =
+            (item.id != null && String(item.id) === String(identifier)) ||
+            (item.kod && String(item.kod).toLowerCase() === String(identifier).toLowerCase()) ||
+            (identifier === 'MERKEZ-SUBE' && item.tur === 3) ||
+            (identifier === 'MERKEZ-DEPO' && item.tur !== 3);
+          return isMatch ? { ...item, ...updatedItem } : item;
+        })
+      };
+    });
+    clearError('depolarVeSubeler');
+  };
+
+  const handleDepoSubeSil = (targetItem) => {
+    const currentList = formData.depolarVeSubeler || [];
+    const branchCount = currentList.filter((i) => i.tur === 3).length;
+
+    if (targetItem.tur === 3 && branchCount <= 1) {
+      toast.error(t('en_az_bir_sube_kalmali', 'En az 1 mağaza veya şube tanımlı kalmalıdır.'));
+      return;
+    }
+
+    const targetId = targetItem.id != null ? targetItem.id : (targetItem.kod || (targetItem.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
+    clearError(`depo_adres_${targetId}`);
+    clearError('depolarVeSubeler');
+
+    setFormData((prev) => ({
+      ...prev,
+      depolarVeSubeler: (prev.depolarVeSubeler || []).filter((item) => {
+        const itemId = item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
+        return String(itemId) !== String(targetId);
+      })
+    }));
+  };
+
   const handleCopyBranchAddress = (targetIdentifier, branchItem) => {
     if (!branchItem || !isDepoSubeAddressComplete(branchItem)) {
       toast.error(t('once_sube_adresini_giriniz', 'Lütfen önce Merkez Şube adresini giriniz.'));
@@ -3090,10 +3186,33 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       return bIsBranch - aIsBranch;
     });
     const branchItem = sortedList.find(i => i.tur === 3);
+    const branchCount = sortedList.filter(i => i.tur === 3).length;
     const hasIncompleteAddress = sortedList.some(item => !isDepoSubeAddressComplete(item));
 
     return (
       <div className="firma-tab-content flex-col gap-20">
+        <div className="flex-row items-center justify-between gap-12 flex-wrap">
+          <span className="text-13 text-secondary">
+            {t('depo_sube_ekle_bilgi', 'Yeni depo veya şube kartı ekleyebilir, mevcutları düzenleyip silebilirsiniz (en az 1 mağaza/şube kalmalıdır).')}
+          </span>
+          <div className="flex-row items-center gap-8">
+            <BaseButton
+              type="button"
+              variant="outline"
+              icon={<Plus size={16} />}
+              text={t('yeni_sube_ekle', 'Yeni Şube Ekle')}
+              onClick={() => handleDepoSubeEkle(3)}
+            />
+            <BaseButton
+              type="button"
+              variant="primary"
+              icon={<Plus size={16} />}
+              text={t('yeni_depo_ekle', 'Yeni Depo Ekle')}
+              onClick={() => handleDepoSubeEkle(1)}
+            />
+          </div>
+        </div>
+
         {/* Adres Eksik Genel Uyarı Banner'ı */}
         {hasIncompleteAddress && (
           <div className="depo-warning-banner">
@@ -3116,10 +3235,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
             const isBranch = item.tur === 3;
             const itemId = item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
             const fieldError = errors[`depo_adres_${itemId}`];
-            const isWarehouse = !isBranch;
-            const canCopyFromBranch = isWarehouse && branchItem && branchItem.adres && branchItem.adres.trim() !== '';
-            const formTitle = editingFirma?.firmaAdi || (id ? t('firma_duzenle', 'Firma Düzenle') : t('yeni_firma', 'Yeni Firma'));
-            const itemTitle = item.ad || item.unvan || (isBranch ? t('merkez_sube_bolumu', 'Merkez Şube') : t('merkez_depo_bolumu', 'Merkez Depo'));
+            const canDeleteItem = !isBranch || branchCount > 1;
 
             return (
               <React.Fragment key={itemId || index}>
@@ -3127,6 +3243,10 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                   item={item}
                   branchItem={branchItem}
                   error={fieldError}
+                  allowEditMeta={true}
+                  onItemChange={(updatedItem) => handleDepoSubeMetaChange(itemId, updatedItem)}
+                  canDelete={canDeleteItem}
+                  onDelete={handleDepoSubeSil}
                   onCopyBranchAddress={() => handleCopyBranchAddress(itemId, branchItem)}
                   onAddressChange={(updated) => handleDepoAddressLayerChange(itemId, updated)}
                   onAdresSeciciClick={() => handleOpenAdresSubPage(item)}

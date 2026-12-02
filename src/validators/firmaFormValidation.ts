@@ -133,6 +133,11 @@ export const validateFirmaDepolarVeSubeler = (formData: any): Record<string, str
     return errors;
   }
 
+  if (!list.some((item: any) => item.tur === 3)) {
+    errors.depolarVeSubeler = t('en_az_bir_sube_kalmali', 'En az 1 mağaza veya şube tanımlı kalmalıdır.');
+    return errors;
+  }
+
   const missingAddressItems = list.filter((item: any) => !isDepoSubeAddressComplete(item));
   if (missingAddressItems.length > 0) {
     const names = missingAddressItems.map((item: any) => item.ad || item.kod || item.kodu).join(', ');
