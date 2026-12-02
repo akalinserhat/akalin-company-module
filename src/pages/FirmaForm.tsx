@@ -2296,9 +2296,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
 
     if (key === 'ArrowDown') {
       e.preventDefault();
-      if (children.length > 0 && !isOpen) {
-        setAcikSektorler((prev) => Array.from(new Set([...prev, parent.id])));
-      } else if (children.length > 0 && isOpen) {
+      if (children.length > 0 && isOpen) {
         focusSectorElement(`child-${children[0].id}`);
       } else if (parentIndex < filtrelenmisSektorler.length - 1) {
         focusSectorElement(`parent-${filtrelenmisSektorler[parentIndex + 1].parent.id}`);
