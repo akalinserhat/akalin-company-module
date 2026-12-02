@@ -3192,11 +3192,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     const resolveItemId = (item: any) =>
       item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
 
-    const activeEditingDepo = editingDepoItem
-      ? sortedList.find((item) => String(resolveItemId(item)) === String(resolveItemId(editingDepoItem))) || editingDepoItem
-      : null;
-    const activeEditingDepoId = activeEditingDepo ? resolveItemId(activeEditingDepo) : null;
-
     return (
       <div className="firma-tab-content flex-col gap-20" style={{ position: 'relative', minHeight: '340px', paddingBottom: '76px' }}>
         {errors.depolarVeSubeler && (
@@ -3297,40 +3292,6 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
           onClick={() => handleDepoSubeEkle(1)}
           title={t('yeni_depo_sube_ekle', 'Yeni Depo / Şube Ekle')}
         />
-
-        <BasePopup
-          isOpen={Boolean(activeEditingDepo)}
-          onClose={() => setEditingDepoItem(null)}
-          title={activeEditingDepo ? (activeEditingDepo.ad || activeEditingDepo.unvan || t('depo_sube_duzenle', 'Depo / Şube Düzenle')) : ''}
-          size="lg"
-          footer={
-            <BaseButton
-              type="button"
-              variant="primary"
-              text={t('tamam', 'Tamam')}
-              onClick={() => setEditingDepoItem(null)}
-            />
-          }
-        >
-          {activeEditingDepo && activeEditingDepoId != null && (
-            <DepoFormCard
-              item={activeEditingDepo}
-              branchItem={branchItem}
-              error={errors[`depo_adres_${activeEditingDepoId}`]}
-              allowEditMeta={true}
-              onItemChange={(updatedItem) => handleDepoSubeMetaChange(activeEditingDepoId, updatedItem)}
-              canDelete={activeEditingDepo.tur !== 3 || branchCount > 1}
-              onDelete={(target) => {
-                handleDepoSubeSil(target);
-                setEditingDepoItem(null);
-              }}
-              onCopyBranchAddress={() => handleCopyBranchAddress(activeEditingDepoId, branchItem)}
-              onAddressChange={(updated) => handleDepoAddressLayerChange(activeEditingDepoId, updated)}
-              onAdresSeciciClick={() => handleOpenAdresSubPage(activeEditingDepo)}
-              required
-            />
-          )}
-        </BasePopup>
       </div>
     );
   };
@@ -4323,6 +4284,52 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
           returnToForm(updatedFormData);
         }}
       />
+    );
+  }
+
+  // Depo / Şube Kart Detay Sayfası Modu (BaseCardPage + DepoFormCard)
+  if (editingDepoItem) {
+    const list = formData.depolarVeSubeler || [];
+    const resolveDepoKey = (item: any) =>
+      item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
+    const activeEditingDepo =
+      list.find((item) => String(resolveDepoKey(item)) === String(resolveDepoKey(editingDepoItem))) || editingDepoItem;
+    const activeEditingDepoId = resolveDepoKey(activeEditingDepo);
+    const branchItem = list.find((i) => i.tur === 3) || null;
+    const branchCount = list.filter((i) => i.tur === 3).length;
+    const isBranch = activeEditingDepo.tur === 3;
+    const depoTitle = activeEditingDepo.ad || activeEditingDepo.unvan || (isBranch ? t('merkez_sube_bolumu', 'Merkez Şube') : t('merkez_depo_bolumu', 'Merkez Depo'));
+    const formTitle = editingFirma?.firmaAdi || (id ? t('firma_duzenle', 'Firma Düzenle') : t('yeni_firma', 'Yeni Firma'));
+
+    return (
+      <BaseCardPage
+        id="depoFormCardPage"
+        title={depoTitle}
+        subtitle={formTitle}
+        icon={isBranch ? <Building2 size={20} /> : <Warehouse size={20} />}
+        onClose={() => setEditingDepoItem(null)}
+        onSave={() => setEditingDepoItem(null)}
+        saveButtonText={t('tamam', 'Tamam')}
+      >
+        <div className="firma-tab-content flex-col gap-20">
+          <DepoFormCard
+            item={activeEditingDepo}
+            branchItem={branchItem}
+            error={errors[`depo_adres_${activeEditingDepoId}`]}
+            allowEditMeta={true}
+            onItemChange={(updatedItem) => handleDepoSubeMetaChange(activeEditingDepoId, updatedItem)}
+            canDelete={!isBranch || branchCount > 1}
+            onDelete={(target) => {
+              handleDepoSubeSil(target);
+              setEditingDepoItem(null);
+            }}
+            onCopyBranchAddress={() => handleCopyBranchAddress(activeEditingDepoId, branchItem)}
+            onAddressChange={(updated) => handleDepoAddressLayerChange(activeEditingDepoId, updated)}
+            onAdresSeciciClick={() => handleOpenAdresSubPage(activeEditingDepo)}
+            required
+          />
+        </div>
+      </BaseCardPage>
     );
   }
 
