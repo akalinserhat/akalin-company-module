@@ -805,6 +805,8 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   // Faaliyet alanları gruplarının açık/kapalı olma durumu.
   // İlk aşamada (yeni kayıt modu) kapalıdır ([]).
   const [acikSektorler, setAcikSektorler] = useState([]);
+  const [focusedSectorId, setFocusedSectorId] = useState<string | null>(null);
+  const sectorListRef = useRef<HTMLDivElement>(null);
   const [editSektorlerBaslangictaAcildi, setEditSektorlerBaslangictaAcildi] = useState(false);
   
   // Firma Kullanıcıları Yönetimi State'leri
@@ -2248,6 +2250,187 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     }));
   }, [tumSektorler]);
 
+  const focusSectorElement = useCallback((focusId: string) => {
+    setFocusedSectorId(focusId);
+    requestAnimationFrame(() => {
+      const container = sectorListRef.current;
+      if (!container) return;
+      const target = container.querySelector<HTMLElement>(`[data-sector-focus-id="${focusId}"]`);
+      if (target) {
+        target.focus({ preventScroll: false });
+        target.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeTabId !== 'faaliyet' || filtrelenmisSektorler.length === 0) return;
+    const timer = setTimeout(() => {
+      const firstId = `parent-${filtrelenmisSektorler[0].parent.id}`;
+      const container = sectorListRef.current;
+      if (!container) return;
+      if (container.contains(document.activeElement)) return;
+      focusSectorElement(firstId);
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [activeTabId, filtrelenmisSektorler.length, focusSectorElement]);
+
+  const handleParentSectorKeyDown = (
+    e: React.KeyboardEvent<HTMLElement>,
+    parent: any,
+    children: any[],
+    parentIndex: number,
+    isOpen: boolean,
+    isParentSelected: boolean
+  ) => {
+    const key = e.key;
+    if (key === ' ' || key === 'Enter') {
+      e.preventDefault();
+      if (children.length > 0) {
+        handleToggleSektorAcik(parent.id);
+      } else {
+        handleToggleParentFaaliyet(parent.id, children, !isParentSelected);
+      }
+      return;
+    }
+
+    if (key === 'ArrowDown') {
+      e.preventDefault();
+      if (children.length > 0 && !isOpen) {
+        setAcikSektorler((prev) => Array.from(new Set([...prev, parent.id])));
+      } else if (children.length > 0 && isOpen) {
+        focusSectorElement(`child-${children[0].id}`);
+      } else if (parentIndex < filtrelenmisSektorler.length - 1) {
+        focusSectorElement(`parent-${filtrelenmisSektorler[parentIndex + 1].parent.id}`);
+      }
+      return;
+    }
+
+    if (key === 'ArrowRight') {
+      e.preventDefault();
+      if (children.length > 0 && !isOpen) {
+        setAcikSektorler((prev) => Array.from(new Set([...prev, parent.id])));
+      } else if (children.length > 0 && isOpen) {
+        focusSectorElement(`child-${children[0].id}`);
+      }
+      return;
+    }
+
+    if (key === 'ArrowLeft') {
+      if (children.length > 0 && isOpen) {
+        e.preventDefault();
+        setAcikSektorler((prev) => prev.filter((id) => id !== parent.id));
+      }
+      return;
+    }
+
+    if (key === 'ArrowUp') {
+      e.preventDefault();
+      if (parentIndex > 0) {
+        const prevGroup = filtrelenmisSektorler[parentIndex - 1];
+        const prevIsOpen = acikSektorler.includes(prevGroup.parent.id);
+        if (prevIsOpen && prevGroup.children.length > 0) {
+          focusSectorElement(`child-${prevGroup.children[prevGroup.children.length - 1].id}`);
+        } else {
+          focusSectorElement(`parent-${prevGroup.parent.id}`);
+        }
+      }
+      return;
+    }
+
+    if (key === 'Home') {
+      e.preventDefault();
+      if (filtrelenmisSektorler.length > 0) {
+        focusSectorElement(`parent-${filtrelenmisSektorler[0].parent.id}`);
+      }
+      return;
+    }
+
+    if (key === 'End') {
+      e.preventDefault();
+      if (filtrelenmisSektorler.length > 0) {
+        const lastGroup = filtrelenmisSektorler[filtrelenmisSektorler.length - 1];
+        const lastIsOpen = acikSektorler.includes(lastGroup.parent.id);
+        if (lastIsOpen && lastGroup.children.length > 0) {
+          focusSectorElement(`child-${lastGroup.children[lastGroup.children.length - 1].id}`);
+        } else {
+          focusSectorElement(`parent-${lastGroup.parent.id}`);
+        }
+      }
+    }
+  };
+
+  const handleChildSectorKeyDown = (
+    e: React.KeyboardEvent<HTMLElement>,
+    child: any,
+    childIndex: number,
+    parent: any,
+    children: any[],
+    parentIndex: number,
+    isChildSelected: boolean
+  ) => {
+    const key = e.key;
+    if (key === ' ' || key === 'Enter') {
+      e.preventDefault();
+      handleToggleChildFaaliyet(child.id, parent.id, !isChildSelected);
+      return;
+    }
+
+    if (key === 'ArrowDown' || key === 'ArrowRight') {
+      e.preventDefault();
+      if (childIndex < children.length - 1) {
+        focusSectorElement(`child-${children[childIndex + 1].id}`);
+      } else if (parentIndex < filtrelenmisSektorler.length - 1) {
+        focusSectorElement(`parent-${filtrelenmisSektorler[parentIndex + 1].parent.id}`);
+      }
+      return;
+    }
+
+    if (key === 'ArrowUp') {
+      e.preventDefault();
+      if (childIndex > 0) {
+        focusSectorElement(`child-${children[childIndex - 1].id}`);
+      } else {
+        focusSectorElement(`parent-${parent.id}`);
+      }
+      return;
+    }
+
+    if (key === 'ArrowLeft') {
+      e.preventDefault();
+      focusSectorElement(`parent-${parent.id}`);
+      return;
+    }
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      setAcikSektorler((prev) => prev.filter((id) => id !== parent.id));
+      focusSectorElement(`parent-${parent.id}`);
+      return;
+    }
+
+    if (key === 'Home') {
+      e.preventDefault();
+      if (filtrelenmisSektorler.length > 0) {
+        focusSectorElement(`parent-${filtrelenmisSektorler[0].parent.id}`);
+      }
+      return;
+    }
+
+    if (key === 'End') {
+      e.preventDefault();
+      if (filtrelenmisSektorler.length > 0) {
+        const lastGroup = filtrelenmisSektorler[filtrelenmisSektorler.length - 1];
+        const lastIsOpen = acikSektorler.includes(lastGroup.parent.id);
+        if (lastIsOpen && lastGroup.children.length > 0) {
+          focusSectorElement(`child-${lastGroup.children[lastGroup.children.length - 1].id}`);
+        } else {
+          focusSectorElement(`parent-${lastGroup.parent.id}`);
+        }
+      }
+    }
+  };
+
   const seciliSektorSayisi = useMemo(() => {
     const selectedIds = formData.faaliyetAlanlari || [];
     if (selectedIds.length === 0) return 0;
@@ -2520,24 +2703,41 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
         )}
 
         {/* Sektör Grupları Listesi */}
-        <div className="sector-groups-scroll">
+        <div
+          ref={sectorListRef}
+          className="sector-groups-scroll"
+          role="tree"
+          aria-label={t('faaliyet_alanlari', 'Faaliyet Alanları')}
+        >
           {filtrelenmisSektorler.length === 0 ? (
             <div className="sector-empty-state">
               <Layers size={32} />
               <span>{t('henuz_tanimli_faaliyet_alani_yok', 'Henüz tanımlı bir faaliyet alanı bulunmuyor.')}</span>
             </div>
           ) : (
-            filtrelenmisSektorler.map(({ parent, children }) => {
+            filtrelenmisSektorler.map(({ parent, children }, parentIndex) => {
               const isParentSelected = formData.faaliyetAlanlari.includes(parent.id);
               const selectedChildCount = children.filter(c => formData.faaliyetAlanlari.includes(c.id)).length;
               const hasSelected = isParentSelected || selectedChildCount > 0;
               const isOpen = acikSektorler.includes(parent.id);
+              const parentFocusId = `parent-${parent.id}`;
+              const isParentTabbable = focusedSectorId ? focusedSectorId === parentFocusId : parentIndex === 0;
 
               return (
                 <div key={parent.id} className={`sector-group-card ${hasSelected ? 'has-selected' : ''}`}>
-                  <div 
+                  <div
+                    role="treeitem"
+                    tabIndex={isParentTabbable ? 0 : -1}
+                    aria-expanded={children.length > 0 ? isOpen : undefined}
+                    aria-selected={isParentSelected}
+                    data-sector-focus-id={parentFocusId}
                     className="sector-group-header"
-                    onClick={() => children.length > 0 && handleToggleSektorAcik(parent.id)}
+                    onFocus={() => setFocusedSectorId(parentFocusId)}
+                    onKeyDown={(e) => handleParentSectorKeyDown(e, parent, children, parentIndex, isOpen, isParentSelected)}
+                    onClick={() => {
+                      setFocusedSectorId(parentFocusId);
+                      if (children.length > 0) handleToggleSektorAcik(parent.id);
+                    }}
                   >
                     <div className="sector-group-left">
                       <label 
@@ -2545,6 +2745,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <input
+                          tabIndex={-1}
                           type="checkbox"
                           checked={isParentSelected}
                           onChange={(e) => {
@@ -2572,6 +2773,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                       )}
                       {children.length > 0 && (
                         <button
+                          tabIndex={-1}
                           type="button"
                           className="sector-toggle-btn"
                           onClick={(e) => {
@@ -2587,16 +2789,24 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                   </div>
 
                   {children.length > 0 && isOpen && (
-                    <div className="sector-sub-grid">
-                      {children.map((child) => {
+                    <div className="sector-sub-grid" role="group">
+                      {children.map((child, childIndex) => {
                         const isChildSelected = formData.faaliyetAlanlari.includes(child.id);
+                        const childFocusId = `child-${child.id}`;
                         return (
-                          <label 
-                            key={child.id} 
+                          <label
+                            key={child.id}
+                            role="treeitem"
+                            tabIndex={focusedSectorId === childFocusId ? 0 : -1}
+                            aria-selected={isChildSelected}
+                            data-sector-focus-id={childFocusId}
                             className={`sector-sub-chip ${isChildSelected ? 'is-selected' : ''}`}
                             title={child.aciklama || child.ad}
+                            onFocus={() => setFocusedSectorId(childFocusId)}
+                            onKeyDown={(e) => handleChildSectorKeyDown(e, child, childIndex, parent, children, parentIndex, isChildSelected)}
                           >
                             <input
+                              tabIndex={-1}
                               type="checkbox"
                               checked={isChildSelected}
                               onChange={(e) => handleToggleChildFaaliyet(child.id, parent.id, e.target.checked)}
