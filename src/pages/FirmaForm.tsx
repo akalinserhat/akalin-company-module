@@ -3267,15 +3267,12 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
                   </div>
 
                   <div className="depo-card-body">
-                    {locationSummary && (
-                      <div className="font-semibold text-primary text-12">
-                        {locationSummary}
-                      </div>
-                    )}
                     <div className="depo-card-address">
                       <MapPin size={14} className="depo-card-address-icon" />
                       <span className="depo-card-address-text">
-                        {item.adres || item.acikAdres || t('adres_girilmedi_tiklayin', 'Adres bilgisi girilmedi. Düzenlemek için karta tıklayın.')}
+                        {item.adres || item.acikAdres || (locationSummary
+                          ? `${locationSummary} • ${t('adres_girilmedi_tiklayin', 'Adres bilgisi girilmedi. Düzenlemek için karta tıklayın.')}`
+                          : t('adres_girilmedi_tiklayin', 'Adres bilgisi girilmedi. Düzenlemek için karta tıklayın.'))}
                       </span>
                     </div>
                   </div>
