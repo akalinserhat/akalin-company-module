@@ -2117,6 +2117,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       depolarVeSubeler: [...(prev.depolarVeSubeler || []), newItem]
     }));
     clearError('depolarVeSubeler');
+    setEditingDepoItem(newItem);
   };
 
   const handleDepoSubeMetaChange = (identifier, updatedItem) => {
@@ -3176,7 +3177,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     </div>
   );
 
-  /** 4. BÖLÜM: Depo ve Şube Tanımları (Dinamik Form Görünümü) */
+  /** 4. BÖLÜM: Depo ve Şube Tanımları (Kart Görünümü + Sağ Alt Ekle Butonu) */
   const renderDepolarVeSubeler = () => {
     const list = formData.depolarVeSubeler || [];
     // Merkez Şube ilk sırada (tur === 3), ardından Merkez Depo ve diğerleri
@@ -3187,41 +3188,17 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
     });
     const branchItem = sortedList.find(i => i.tur === 3);
     const branchCount = sortedList.filter(i => i.tur === 3).length;
-    const hasIncompleteAddress = sortedList.some(item => !isDepoSubeAddressComplete(item));
+
+    const resolveItemId = (item: any) =>
+      item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
+
+    const activeEditingDepo = editingDepoItem
+      ? sortedList.find((item) => String(resolveItemId(item)) === String(resolveItemId(editingDepoItem))) || editingDepoItem
+      : null;
+    const activeEditingDepoId = activeEditingDepo ? resolveItemId(activeEditingDepo) : null;
 
     return (
-      <div className="firma-tab-content flex-col gap-20">
-        <div className="flex-row items-center justify-between gap-12 flex-wrap">
-          <span className="text-13 text-secondary">
-            {t('depo_sube_ekle_bilgi', 'Yeni depo veya şube kartı ekleyebilir, mevcutları düzenleyip silebilirsiniz (en az 1 mağaza/şube kalmalıdır).')}
-          </span>
-          <div className="flex-row items-center gap-8">
-            <BaseButton
-              type="button"
-              variant="outline"
-              icon={<Plus size={16} />}
-              text={t('yeni_sube_ekle', 'Yeni Şube Ekle')}
-              onClick={() => handleDepoSubeEkle(3)}
-            />
-            <BaseButton
-              type="button"
-              variant="primary"
-              icon={<Plus size={16} />}
-              text={t('yeni_depo_ekle', 'Yeni Depo Ekle')}
-              onClick={() => handleDepoSubeEkle(1)}
-            />
-          </div>
-        </div>
-
-        {/* Adres Eksik Genel Uyarı Banner'ı */}
-        {hasIncompleteAddress && (
-          <div className="depo-warning-banner">
-            <AlertCircle size={20} className="flex-shrink-0" />
-            <span>{t('adres_eksik_uyari_banner', 'Dikkat: Aşağıdaki depo veya şubelerin adres bilgileri henüz tanımlanmamıştır. İlerlemeden önce lütfen kartlara tıklayarak adres bilgilerini eksiksiz doldurunuz.')}</span>
-          </div>
-        )}
-
-        {/* Alan Hata Mesajı Banner'ı */}
+      <div className="firma-tab-content flex-col gap-20" style={{ position: 'relative', minHeight: '340px', paddingBottom: '76px' }}>
         {errors.depolarVeSubeler && (
           <div className="depo-warning-banner error">
             <AlertCircle size={20} className="flex-shrink-0" />
@@ -3229,44 +3206,131 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
           </div>
         )}
 
-        {/* Dinamik Form: Merkez Şube Adresi -> Separator -> Merkez Depo Adresi */}
-        <div className="flex-col gap-20">
+        <div className="depo-card-grid">
           {sortedList.map((item, index) => {
             const isBranch = item.tur === 3;
-            const itemId = item.id != null ? item.id : (item.kod || (item.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'));
+            const itemId = resolveItemId(item);
             const fieldError = errors[`depo_adres_${itemId}`];
+            const isComplete = isDepoSubeAddressComplete(item);
             const canDeleteItem = !isBranch || branchCount > 1;
+            const itemTitle = item.ad || item.unvan || (isBranch ? t('merkez_sube_bolumu', 'Merkez Şube') : t('merkez_depo_bolumu', 'Merkez Depo'));
+            const itemCode = item.kod || item.kodu || '';
+            const locationSummary = [item.ilAdi, item.ilceAdi].filter(Boolean).join(' / ');
 
             return (
-              <React.Fragment key={itemId || index}>
-                <DepoFormCard
-                  item={item}
-                  branchItem={branchItem}
-                  error={fieldError}
-                  allowEditMeta={true}
-                  onItemChange={(updatedItem) => handleDepoSubeMetaChange(itemId, updatedItem)}
-                  canDelete={canDeleteItem}
-                  onDelete={handleDepoSubeSil}
-                  onCopyBranchAddress={() => handleCopyBranchAddress(itemId, branchItem)}
-                  onAddressChange={(updated) => handleDepoAddressLayerChange(itemId, updated)}
-                  onAdresSeciciClick={() => handleOpenAdresSubPage(item)}
-                  required
-                />
+              <div key={itemId || index} className="depo-card-wrapper">
+                <div
+                  className={`depo-card-item ${fieldError ? 'incomplete' : isComplete ? 'complete' : ''}`}
+                  onClick={() => setEditingDepoItem(item)}
+                >
+                  <div className="depo-card-top">
+                    <div className={`depo-card-icon-box ${isBranch ? 'sube' : 'depo'}`}>
+                      {isBranch ? <Building2 size={20} /> : <Warehouse size={20} />}
+                    </div>
 
-                {/* Seperator (Merkez Şube ile Merkez Depo veya diğer lokasyonlar arasında) */}
-                {index < sortedList.length - 1 && (
-                  <div className="depo-form-separator">
-                    <div className="depo-form-separator-line" />
-                    <span className="depo-form-separator-text">
-                      {sortedList[index + 1].tur === 3 ? t('merkez_sube_bolumu', 'Merkez Şube') : t('merkez_depo_bolumu', 'Merkez Depo')}
-                    </span>
-                    <div className="depo-form-separator-line" />
+                    <div className="depo-card-titles">
+                      <h5 className="depo-card-title">{itemTitle}</h5>
+                      <span className="depo-card-code">
+                        {itemCode ? `${itemCode} • ` : ''}
+                        {isBranch ? t('magaza_sube', 'Mağaza / Şube') : t('depo', 'Depo')}
+                      </span>
+                    </div>
+
+                    <div className="flex-row items-center gap-6">
+                      {!isComplete && !fieldError && (
+                        <span
+                          className="depo-card-badge warning"
+                          title={t('bilgi_eksik_uyarisi', 'Adres bilgileri eksik')}
+                        >
+                          <AlertCircle size={14} />
+                        </span>
+                      )}
+                      {fieldError && (
+                        <span className="depo-card-badge missing">
+                          <AlertCircle size={14} />
+                        </span>
+                      )}
+                      {isComplete && (
+                        <span className="depo-card-badge complete">
+                          <CheckCircle2 size={14} />
+                        </span>
+                      )}
+
+                      {canDeleteItem && (
+                        <BaseButton
+                          type="button"
+                          variant="danger"
+                          icon={<Trash2 size={14} />}
+                          title={t('sil', 'Sil')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDepoSubeSil(item);
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
-                )}
-              </React.Fragment>
+
+                  <div className="depo-card-body">
+                    {locationSummary && (
+                      <div className="font-semibold text-primary text-12">
+                        {locationSummary}
+                      </div>
+                    )}
+                    <div className="depo-card-address">
+                      <MapPin size={14} className="depo-card-address-icon" />
+                      <span className="depo-card-address-text">
+                        {item.adres || item.acikAdres || t('adres_girilmedi_tiklayin', 'Adres bilgisi girilmedi. Düzenlemek için karta tıklayın.')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {fieldError && <FieldError error={fieldError} />}
+              </div>
             );
           })}
         </div>
+
+        <EkleFloatCircleButton
+          position="absolute-bottom-right"
+          onClick={() => handleDepoSubeEkle(1)}
+          title={t('yeni_depo_sube_ekle', 'Yeni Depo / Şube Ekle')}
+        />
+
+        <BasePopup
+          isOpen={Boolean(activeEditingDepo)}
+          onClose={() => setEditingDepoItem(null)}
+          title={activeEditingDepo ? (activeEditingDepo.ad || activeEditingDepo.unvan || t('depo_sube_duzenle', 'Depo / Şube Düzenle')) : ''}
+          size="lg"
+          footer={
+            <BaseButton
+              type="button"
+              variant="primary"
+              text={t('tamam', 'Tamam')}
+              onClick={() => setEditingDepoItem(null)}
+            />
+          }
+        >
+          {activeEditingDepo && activeEditingDepoId != null && (
+            <DepoFormCard
+              item={activeEditingDepo}
+              branchItem={branchItem}
+              error={errors[`depo_adres_${activeEditingDepoId}`]}
+              allowEditMeta={true}
+              onItemChange={(updatedItem) => handleDepoSubeMetaChange(activeEditingDepoId, updatedItem)}
+              canDelete={activeEditingDepo.tur !== 3 || branchCount > 1}
+              onDelete={(target) => {
+                handleDepoSubeSil(target);
+                setEditingDepoItem(null);
+              }}
+              onCopyBranchAddress={() => handleCopyBranchAddress(activeEditingDepoId, branchItem)}
+              onAddressChange={(updated) => handleDepoAddressLayerChange(activeEditingDepoId, updated)}
+              onAdresSeciciClick={() => handleOpenAdresSubPage(activeEditingDepo)}
+              required
+            />
+          )}
+        </BasePopup>
       </div>
     );
   };
