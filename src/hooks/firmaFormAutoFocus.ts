@@ -7,6 +7,8 @@ import { useEffect, RefObject } from 'react';
 export interface UseFirmaFormAutoFocusOptions {
   activeTabId?: string;
   isEditMode?: boolean;
+  editingDepoKey?: string | number | null;
+  editingKasaKey?: string | number | null;
   containerRef?: RefObject<HTMLElement | null>;
   dependencies?: any[];
 }
@@ -23,12 +25,15 @@ export const useFirmaFormAutoFocus = (
   const {
     activeTabId = 'genel',
     isEditMode = false,
+    editingDepoKey = null,
+    editingKasaKey = null,
     containerRef,
     dependencies = [],
   } = options;
 
   useEffect(() => {
-    if (activeTabId && activeTabId !== 'genel') {
+    const isSubCardOpen = Boolean(editingDepoKey || editingKasaKey);
+    if (!isSubCardOpen && activeTabId && activeTabId !== 'genel') {
       return;
     }
 
@@ -45,6 +50,32 @@ export const useFirmaFormAutoFocus = (
       if (interactionCancelled) return;
 
       const rootNode = containerRef?.current || document;
+
+      // Şube/Depo veya Kasa kartı açıldığında ilk eksik/boş alana odaklan
+      if (isSubCardOpen) {
+        const subCardRoot =
+          rootNode.querySelector<HTMLElement>('.base-card-page-content, .depo-form-bare, .firma-tab-content') ||
+          rootNode;
+        const fields = Array.from(
+          subCardRoot.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+            'input:not([disabled]):not([type="hidden"]):not([readonly]), textarea:not([disabled]):not([readonly])'
+          )
+        ).filter((el) => {
+          const style = window.getComputedStyle(el);
+          return style.display !== 'none' && style.visibility !== 'hidden';
+        });
+
+        const firstEmptyField = fields.find((el) => !(el.value || '').trim());
+        const target = firstEmptyField || fields[0];
+        if (target) {
+          target.focus({ preventScroll: false });
+          if (typeof target.setSelectionRange === 'function') {
+            const valLen = target.value ? target.value.length : 0;
+            target.setSelectionRange(valLen, valLen);
+          }
+        }
+        return;
+      }
 
       const activeEl = document.activeElement as HTMLElement | null;
       if (activeEl && activeEl !== document.body && activeEl !== document.documentElement) {
@@ -87,7 +118,7 @@ export const useFirmaFormAutoFocus = (
       document.removeEventListener('keydown', cancelOnInteraction, { capture: true });
       document.removeEventListener('touchstart', cancelOnInteraction, { capture: true });
     };
-  }, [activeTabId, isEditMode, ...(dependencies || [])]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeTabId, isEditMode, editingDepoKey, editingKasaKey, ...(dependencies || [])]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
 export default useFirmaFormAutoFocus;

@@ -823,11 +823,20 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   // Kasa Yönetimi State'leri
   const [editingKasaItem, setEditingKasaItem] = useState<any>(null);
 
-  // Form ilk açıldığında veya Genel Bilgiler adımında Firma Ünvanı alanına otomatik odaklan
+  const editingDepoFocusKey = editingDepoItem
+    ? (editingDepoItem.id ?? editingDepoItem.kod ?? (editingDepoItem.tur === 3 ? 'MERKEZ-SUBE' : 'MERKEZ-DEPO'))
+    : null;
+  const editingKasaFocusKey = editingKasaItem
+    ? (editingKasaItem.id ?? editingKasaItem.kod ?? 'EDITING-KASA')
+    : null;
+
+  // Form ilk açıldığında, Genel Bilgiler adımında veya Şube/Depo/Kasa kartı açıldığında otomatik odaklan
   useFirmaFormAutoFocus({
     activeTabId,
     isEditMode,
-    dependencies: [id, activeTabId]
+    editingDepoKey: editingDepoFocusKey,
+    editingKasaKey: editingKasaFocusKey,
+    dependencies: [id, activeTabId, editingDepoFocusKey, editingKasaFocusKey]
   });
 
   const [formData, setFormData] = useState(() => {
