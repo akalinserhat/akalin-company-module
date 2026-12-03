@@ -4361,6 +4361,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
         <BaseWizardPage
           id="firmaWizardForm"
           showBackButton={false}
+          activeStepId={activeTabId || 'genel'}
           initialStepId={activeTabId || 'genel'}
           title={t('yeni_firma_olusturma_sihirbazi', 'Yeni Firma Oluşturma Sihirbazı')}
           subtitle={t('yeni_firma_sihirbaz_alt_baslik', 'Adımları takip ederek yeni firma kaydını, sektörel ayarlarını ve yönetici hesabını oluşturun.')}
