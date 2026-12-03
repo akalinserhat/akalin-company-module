@@ -820,6 +820,9 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
   const [editingDepoItem, setEditingDepoItem] = useState(null);
   const [isAddingDepo, setIsAddingDepo] = useState(false);
 
+  // Kasa Yönetimi State'leri
+  const [editingKasaItem, setEditingKasaItem] = useState<any>(null);
+
   // Form ilk açıldığında veya Genel Bilgiler adımında Firma Ünvanı alanına otomatik odaklan
   useFirmaFormAutoFocus({
     activeTabId,
@@ -1920,6 +1923,7 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       ...prev,
       kasalar: [...(prev.kasalar || []), newKasa]
     }));
+    setEditingKasaItem(newKasa);
   };
 
   const handleKasaGuncelle = (kasaId: number | string, field: string, value: any) => {
@@ -3303,163 +3307,113 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
             { kod: 'USD', ad: 'ABD Doları', sembol: '$' },
             { kod: 'EUR', ad: 'Euro', sembol: '€' }
           ];
-    const paraBirimiOptions = pbSource.map((p: any) => ({
-      id: p.kod,
-      label: `${p.kod}${p.sembol ? ` (${p.sembol})` : ''}${p.ad ? ` - ${p.ad}` : ''}`,
-      rawValue: p
-    }));
-
-    const subeSource = (formData.depolarVeSubeler || []).filter((d: any) => d.tur === 3);
-    const subeList = subeSource.length > 0 ? subeSource : (formData.depolarVeSubeler || []);
-    const subeOptions = subeList.map((s: any) => ({
-      id: s.ad,
-      label: s.kod ? `${s.ad} (${s.kod})` : s.ad,
-      rawValue: s
-    }));
 
     return (
-      <div className="firma-tab-content flex-col gap-20">
-        <div className="flex-row items-center justify-between gap-12 flex-wrap">
-          <span className="text-13 text-secondary">
-            {t('kasa_sihirbaz_aciklama', 'Firma oluşturulduğunda otomatik tanımlanacak nakit kasalarını ve dönem başı devir tutarlarını belirleyebilirsiniz.')}
-          </span>
-          <BaseButton
-            type="button"
-            variant="primary"
-            icon={<Plus size={16} />}
-            text={t('yeni_kasa_ekle', 'Yeni Kasa Ekle')}
-            onClick={handleKasaEkle}
-          />
-        </div>
+      <div className="firma-tab-content flex-col gap-20" style={{ position: 'relative', minHeight: '340px', paddingBottom: '76px' }}>
+        {errors.kasalar && (
+          <div className="depo-warning-banner error">
+            <AlertCircle size={20} className="flex-shrink-0" />
+            <span>{errors.kasalar}</span>
+          </div>
+        )}
 
         {list.length === 0 ? (
           <div className="user-card-empty-state">
             <Wallet size={40} className="user-card-empty-icon" />
             <div className="user-card-empty-title">{t('henuz_kasa_eklenmedi', 'Henüz kasa tanımı eklenmedi.')}</div>
             <div className="user-card-empty-desc">
-              {t('yeni_kasa_ekle_aciklama', 'Yukarıdaki "Yeni Kasa Ekle" butonunu kullanarak kasa tanımı ekleyebilirsiniz.')}
+              {t('yeni_kasa_ekle_float_aciklama', 'Sağ alttaki + düğmesini kullanarak yeni kasa tanımı ekleyebilirsiniz.')}
             </div>
           </div>
         ) : (
-          <div className="flex-col gap-20">
+          <div className="depo-card-grid">
             {list.map((kasa: any, index: number) => {
               const kodErr = errors[`kasa_kod_${kasa.id}`];
               const adErr = errors[`kasa_ad_${kasa.id}`];
+              const fieldError = kodErr || adErr;
+              const isComplete = Boolean(String(kasa.kod || '').trim() && String(kasa.ad || '').trim());
               const selectedPb = pbSource.find((p: any) => p.kod === kasa.paraBirimiKod);
               const pbSembol = selectedPb?.sembol || kasa.paraBirimiSembol || '₺';
+              const formattedDevir = (Number(kasa.devirTutari) || 0).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              });
 
               return (
-                <div key={kasa.id || index} className="faaliyet-setting-section">
-                  <div className="faaliyet-setting-section-header">
-                    <div className="faaliyet-setting-section-header-left">
-                      <div className="faaliyet-setting-section-icon faaliyet-setting-icon-blue">
+                <div key={kasa.id || index} className="depo-card-wrapper">
+                  <div
+                    className={`depo-card-item ${fieldError ? 'incomplete' : isComplete ? 'complete' : ''}`}
+                    onClick={() => setEditingKasaItem(kasa)}
+                  >
+                    <div className="depo-card-top">
+                      <div className="depo-card-icon-box sube">
                         <Wallet size={20} />
                       </div>
-                      <div>
-                        <h5 className="faaliyet-setting-section-title">
+
+                      <div className="depo-card-titles">
+                        <h5 className="depo-card-title">
                           {kasa.ad || t('yeni_kasa', 'Yeni Kasa')}
                         </h5>
-                        <p className="faaliyet-setting-section-desc">
+                        <span className="depo-card-code">
                           {kasa.kod || `KS-${String(index + 1).padStart(2, '0')}`}
                           {kasa.subeAd ? ` • ${kasa.subeAd}` : ''}
-                        </p>
+                        </span>
+                      </div>
+
+                      <div className="flex-row items-center gap-6">
+                        {!isComplete && !fieldError && (
+                          <span
+                            className="depo-card-badge warning"
+                            title={t('bilgi_eksik_uyarisi', 'Kasa bilgileri eksik')}
+                          >
+                            <AlertCircle size={14} />
+                          </span>
+                        )}
+                        {fieldError && (
+                          <span className="depo-card-badge missing">
+                            <AlertCircle size={14} />
+                          </span>
+                        )}
+                        {isComplete && !fieldError && (
+                          <span className="depo-card-badge complete">
+                            <CheckCircle2 size={14} />
+                          </span>
+                        )}
+
+                        <BaseButton
+                          type="button"
+                          variant="danger"
+                          icon={<Trash2 size={14} />}
+                          title={t('sil', 'Sil')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleKasaSil(kasa.id);
+                          }}
+                        />
                       </div>
                     </div>
-                    <div className="flex-row items-center gap-12">
-                      <BaseSwitch
-                        checked={kasa.aktifMi !== false}
-                        onChange={(checked) => handleKasaGuncelle(kasa.id, 'aktifMi', checked)}
-                        label={kasa.aktifMi !== false ? t('aktif', 'Aktif') : t('pasif', 'Pasif')}
-                      />
-                      <BaseButton
-                        type="button"
-                        variant="danger"
-                        icon={<Trash2 size={15} />}
-                        onClick={() => handleKasaSil(kasa.id)}
-                        title={t('sil', 'Sil')}
-                      />
+
+                    <div className="depo-card-body">
+                      <div className="depo-card-address">
+                        <span className="depo-card-address-text">
+                          {`${kasa.paraBirimiKod || 'TRY'} (${pbSembol}) • ${formattedDevir} ${pbSembol}${kasa.aciklama ? ` • ${kasa.aciklama}` : ''}`}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="form-grid" style={{ paddingTop: '12px' }}>
-                    <div className="form-field">
-                      <label className="form-label">
-                        {t('kasa_kodu', 'Kasa Kodu')} <span className="required-mark">*</span>
-                      </label>
-                      <BasitInput
-                        placeholder={t('kasa_kodu_placeholder', 'Örn: KS-01')}
-                        value={kasa.kod || ''}
-                        onChange={(e) => handleKasaGuncelle(kasa.id, 'kod', e.target.value)}
-                      />
-                      {kodErr && <FieldError error={kodErr} />}
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label">
-                        {t('kasa_adi', 'Kasa Adı')} <span className="required-mark">*</span>
-                      </label>
-                      <BasitInput
-                        placeholder={t('kasa_adi_placeholder', 'Örn: Merkez Kasa')}
-                        value={kasa.ad || ''}
-                        onChange={(e) => handleKasaGuncelle(kasa.id, 'ad', e.target.value)}
-                      />
-                      {adErr && <FieldError error={adErr} />}
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label">{t('para_birimi', 'Para Birimi')}</label>
-                      <BaseDropdownSecici
-                        value={kasa.paraBirimiKod || 'TRY'}
-                        options={paraBirimiOptions}
-                        onChange={(val, raw) => {
-                          handleKasaGuncelle(kasa.id, 'paraBirimiKod', val);
-                          if (raw?.rawValue?.sembol) {
-                            handleKasaGuncelle(kasa.id, 'paraBirimiSembol', raw.rawValue.sembol);
-                          }
-                        }}
-                        placeholder={t('para_birimi_secin', 'Para birimi seçin...')}
-                      />
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label">{t('bagli_sube', 'Bağlı Şube')}</label>
-                      <BaseDropdownSecici
-                        value={kasa.subeAd || ''}
-                        options={subeOptions}
-                        onChange={(val, raw) => {
-                          handleKasaGuncelle(kasa.id, 'subeAd', val);
-                          if (raw?.rawValue?.id != null) {
-                            handleKasaGuncelle(kasa.id, 'subeId', raw.rawValue.id);
-                          }
-                        }}
-                        placeholder={t('sube_secin', 'Şube seçin...')}
-                      />
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label">{t('devir_tutari', 'Devir Tutarı (Açılış Bakiyesi)')}</label>
-                      <CurrencyInput
-                        value={Number(kasa.devirTutari) || 0}
-                        onChange={(e) => handleKasaGuncelle(kasa.id, 'devirTutari', e.target.value)}
-                        suffix={` ${pbSembol}`}
-                        placeholder="0,00"
-                      />
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label">{t('aciklama', 'Açıklama')}</label>
-                      <BasitInput
-                        placeholder={t('aciklama_placeholder', 'Açıklama...')}
-                        value={kasa.aciklama || ''}
-                        onChange={(e) => handleKasaGuncelle(kasa.id, 'aciklama', e.target.value)}
-                      />
-                    </div>
-                  </div>
+                  {fieldError && <FieldError error={fieldError} />}
                 </div>
               );
             })}
           </div>
         )}
+
+        <EkleFloatCircleButton
+          position="absolute-bottom-right"
+          onClick={handleKasaEkle}
+          title={t('yeni_kasa_ekle', 'Yeni Kasa Ekle')}
+        />
       </div>
     );
   };
@@ -4325,6 +4279,160 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
             onAdresSeciciClick={() => handleOpenAdresSubPage(activeEditingDepo)}
             required
           />
+        </div>
+      </BaseCardPage>
+    );
+  }
+
+  if (editingKasaItem) {
+    const kasaList = formData.kasalar || [];
+    const activeEditingKasa =
+      kasaList.find((k: any) => String(k.id) === String(editingKasaItem.id)) || editingKasaItem;
+    const kasaTitle = activeEditingKasa.ad || t('yeni_kasa', 'Yeni Kasa');
+    const formTitle = editingFirma?.firmaAdi || (id ? t('firma_duzenle', 'Firma Düzenle') : t('yeni_firma', 'Yeni Firma'));
+    const pbSource =
+      Array.isArray(formData.sektorelSeedData?.paraBirimleri) && formData.sektorelSeedData.paraBirimleri.length > 0
+        ? formData.sektorelSeedData.paraBirimleri
+        : [
+            { kod: 'TRY', ad: 'Türk Lirası', sembol: '₺' },
+            { kod: 'USD', ad: 'ABD Doları', sembol: '$' },
+            { kod: 'EUR', ad: 'Euro', sembol: '€' }
+          ];
+    const paraBirimiOptions = pbSource.map((p: any) => ({
+      id: p.kod,
+      label: `${p.kod}${p.sembol ? ` (${p.sembol})` : ''}${p.ad ? ` - ${p.ad}` : ''}`,
+      rawValue: p
+    }));
+    const subeSource = (formData.depolarVeSubeler || []).filter((d: any) => d.tur === 3);
+    const subeList = subeSource.length > 0 ? subeSource : (formData.depolarVeSubeler || []);
+    const subeOptions = subeList.map((s: any) => ({
+      id: s.ad,
+      label: s.kod ? `${s.ad} (${s.kod})` : s.ad,
+      rawValue: s
+    }));
+    const selectedPb = pbSource.find((p: any) => p.kod === activeEditingKasa.paraBirimiKod);
+    const pbSembol = selectedPb?.sembol || activeEditingKasa.paraBirimiSembol || '₺';
+    const kodErr = errors[`kasa_kod_${activeEditingKasa.id}`];
+    const adErr = errors[`kasa_ad_${activeEditingKasa.id}`];
+
+    return (
+      <BaseCardPage
+        id="kasaFormCardPage"
+        title={kasaTitle}
+        subtitle={formTitle}
+        icon={<Wallet size={20} />}
+        onClose={() => setEditingKasaItem(null)}
+        onSave={() => setEditingKasaItem(null)}
+        saveButtonText={t('tamam', 'Tamam')}
+      >
+        <div className="firma-tab-content flex-col gap-20">
+          <div className="flex-row items-center justify-between gap-12 flex-wrap">
+            <div className="flex-row items-center gap-12">
+              <div className="depo-card-icon-box sube">
+                <Wallet size={20} />
+              </div>
+              <div>
+                <h4 className="depo-form-title">{kasaTitle}</h4>
+                <div className="depo-form-subtitle">
+                  {activeEditingKasa.kod && <span className="depo-form-tag">{activeEditingKasa.kod}</span>}
+                  {activeEditingKasa.subeAd && <span>• {activeEditingKasa.subeAd}</span>}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-row items-center gap-12">
+              <BaseSwitch
+                checked={activeEditingKasa.aktifMi !== false}
+                onChange={(checked) => handleKasaGuncelle(activeEditingKasa.id, 'aktifMi', checked)}
+                label={activeEditingKasa.aktifMi !== false ? t('aktif', 'Aktif') : t('pasif', 'Pasif')}
+              />
+              <BaseButton
+                type="button"
+                variant="danger"
+                icon={<Trash2 size={15} />}
+                onClick={() => {
+                  handleKasaSil(activeEditingKasa.id);
+                  setEditingKasaItem(null);
+                }}
+                title={t('sil', 'Sil')}
+              />
+            </div>
+          </div>
+
+          <div className="form-grid">
+            <div className="form-field">
+              <label className="form-label">
+                {t('kasa_kodu', 'Kasa Kodu')} <span className="required-mark">*</span>
+              </label>
+              <BasitInput
+                placeholder={t('kasa_kodu_placeholder', 'Örn: KS-01')}
+                value={activeEditingKasa.kod || ''}
+                onChange={(e) => handleKasaGuncelle(activeEditingKasa.id, 'kod', e.target.value)}
+              />
+              {kodErr && <FieldError error={kodErr} />}
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">
+                {t('kasa_adi', 'Kasa Adı')} <span className="required-mark">*</span>
+              </label>
+              <BasitInput
+                placeholder={t('kasa_adi_placeholder', 'Örn: Merkez Kasa')}
+                value={activeEditingKasa.ad || ''}
+                onChange={(e) => handleKasaGuncelle(activeEditingKasa.id, 'ad', e.target.value)}
+              />
+              {adErr && <FieldError error={adErr} />}
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">{t('para_birimi', 'Para Birimi')}</label>
+              <BaseDropdownSecici
+                value={activeEditingKasa.paraBirimiKod || 'TRY'}
+                options={paraBirimiOptions}
+                onChange={(val, raw) => {
+                  handleKasaGuncelle(activeEditingKasa.id, 'paraBirimiKod', val);
+                  if (raw?.rawValue?.sembol) {
+                    handleKasaGuncelle(activeEditingKasa.id, 'paraBirimiSembol', raw.rawValue.sembol);
+                  }
+                }}
+                placeholder={t('para_birimi_secin', 'Para birimi seçin...')}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">{t('bagli_sube', 'Bağlı Şube')}</label>
+              <BaseDropdownSecici
+                value={activeEditingKasa.subeAd || ''}
+                options={subeOptions}
+                onChange={(val, raw) => {
+                  handleKasaGuncelle(activeEditingKasa.id, 'subeAd', val);
+                  if (raw?.rawValue?.id != null) {
+                    handleKasaGuncelle(activeEditingKasa.id, 'subeId', raw.rawValue.id);
+                  }
+                }}
+                placeholder={t('sube_secin', 'Şube seçin...')}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">{t('devir_tutari', 'Devir Tutarı (Açılış Bakiyesi)')}</label>
+              <CurrencyInput
+                value={Number(activeEditingKasa.devirTutari) || 0}
+                onChange={(e) => handleKasaGuncelle(activeEditingKasa.id, 'devirTutari', e.target.value)}
+                suffix={` ${pbSembol}`}
+                placeholder="0,00"
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">{t('aciklama', 'Açıklama')}</label>
+              <BasitInput
+                placeholder={t('aciklama_placeholder', 'Açıklama...')}
+                value={activeEditingKasa.aciklama || ''}
+                onChange={(e) => handleKasaGuncelle(activeEditingKasa.id, 'aciklama', e.target.value)}
+              />
+            </div>
+          </div>
         </div>
       </BaseCardPage>
     );
