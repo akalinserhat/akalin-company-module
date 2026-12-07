@@ -212,10 +212,10 @@ export const DEFAULT_SEKTOREL_SEED_DATA = {
     { kod: 'USD', ad: 'Amerikan Doları', sembol: '$', varsayilanMi: false, aktifMi: false }
   ],
   kdvGruplari: [
-    { kod: 'KDV-20', ad: 'Genel KDV (%20)', varsayilanMi: true, aktifMi: true, oran: 20, oranlar: [{ oran: 20, baslangicTarihi: '2023-07-10' }] },
-    { kod: 'KDV-10', ad: 'Gıda & Temel İhtiyaç KDV (%10)', varsayilanMi: false, aktifMi: true, oran: 10, oranlar: [{ oran: 10, baslangicTarihi: '2023-07-10' }] },
-    { kod: 'KDV-01', ad: 'Temel Tarım & Tohum KDV (%1)', varsayilanMi: false, aktifMi: true, oran: 1, oranlar: [{ oran: 1, baslangicTarihi: '2022-02-14' }] },
-    { kod: 'KDV-00', ad: 'İhracat & İstisna KDV (%0)', varsayilanMi: false, aktifMi: true, oran: 0, oranlar: [{ oran: 0, baslangicTarihi: '2020-01-01' }] }
+    { kod: 'KDV-20', ad: 'Genel KDV', varsayilanMi: true, aktifMi: true, oran: 20, oranlar: [{ oran: 20, baslangicTarihi: '2023-07-10' }] },
+    { kod: 'KDV-10', ad: 'Gıda & Temel İhtiyaç KDV', varsayilanMi: false, aktifMi: true, oran: 10, oranlar: [{ oran: 10, baslangicTarihi: '2023-07-10' }] },
+    { kod: 'KDV-01', ad: 'Temel Tarım & Tohum KDV', varsayilanMi: false, aktifMi: true, oran: 1, oranlar: [{ oran: 1, baslangicTarihi: '2022-02-14' }] },
+    { kod: 'KDV-00', ad: 'İhracat & İstisna KDV', varsayilanMi: false, aktifMi: true, oran: 0, oranlar: [{ oran: 0, baslangicTarihi: '2020-01-01' }] }
   ],
   birimler: [
     { id: 1, ad: 'Adet', sembol: 'ad', tip: 1, carpan: 1, anaBirimMi: true, aktifMi: true },
