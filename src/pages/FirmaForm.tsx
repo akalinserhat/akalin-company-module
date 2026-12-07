@@ -1407,7 +1407,8 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
       let mergedModules: any[] = [];
 
       if (configModules.length > 0) {
-        mergedModules = configModules.map((cm: any) => {
+        const matchedDbIds = new Set<any>();
+        const mappedConfig = configModules.map((cm: any) => {
           const normCmId = normalizeModuleKey(cm.id);
           const matchDb = dbModules.find((dm: any) => {
             if (!dm) return false;
@@ -1422,6 +1423,9 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
             }
             return false;
           });
+          if (matchDb?.id != null) {
+            matchedDbIds.add(matchDb.id);
+          }
           return {
             ...cm,
             dbId: matchDb?.id ?? null,
@@ -1431,7 +1435,23 @@ export default function FirmaForm({ id, onClose, onSuccess }) {
             enabled: cm.enabled !== false,
             order: cm.order ?? 0
           };
-        }).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        });
+
+        const extraDbModules = dbModules
+          .filter((dm: any) => dm && !dm.silindiMi && !matchedDbIds.has(dm.id))
+          .map((dm: any, idx: number) => ({
+            id: dm.kod || `mod_${dm.id}`,
+            dbId: dm.id,
+            kod: dm.kod,
+            title: dm.ad || dm.kod,
+            package: dm.paketYolu || '',
+            iconName: dm.tanitimIkon || dm.ikon || 'Package',
+            isCore: SYSTEM_CORE_MODULE_CODES.includes(dm.kod),
+            enabled: dm.aktifMi !== false,
+            order: dm.sira ?? (1000 + idx)
+          }));
+
+        mergedModules = [...mappedConfig, ...extraDbModules].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       } else if (dbModules.length > 0) {
         mergedModules = dbModules.map((dm: any, idx: number) => ({
           id: dm.kod || `mod_${dm.id}`,
